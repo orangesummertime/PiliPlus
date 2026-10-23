@@ -293,9 +293,13 @@ foreach ($patch in $patches_material) {
 
 $BottomSheetIOSFlutterPatchCupertino = "lib/scripts/cupertino/bottom_sheet_ios_flutter.patch"
 
+# back gesture from the right edge (iOS setting), applied on every platform
+# because the app references `CupertinoEndEdgeBackGesture`
+$EndEdgeBackGesturePatchCupertino = "lib/scripts/cupertino/end_edge_back_gesture.patch"
+
 $NavBarPatchCupertino = "lib/scripts/cupertino/nav_bar.patch"
 
-$patches_cupertino = @($NavBarPatchCupertino)
+$patches_cupertino = @($NavBarPatchCupertino, $EndEdgeBackGesturePatchCupertino)
 
 switch ($platform.ToLower()) {
     "android" {
