@@ -2,6 +2,8 @@ import 'dart:math' show max;
 
 import 'package:PiliPlus/common/widgets/gesture/horizontal_drag_gesture_recognizer.dart';
 import 'package:PiliPlus/utils/storage_pref.dart';
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show CupertinoEndEdgeBackGesture;
 import 'package:flutter/gestures.dart' show HorizontalDragGestureRecognizer;
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
@@ -38,7 +40,10 @@ mixin CommonSlideMixin<T extends CommonSlidePage> on State<T>, TickerProvider {
   bool _isSlideDxAllowed(double dx) {
     _maxWidth = width;
     final isLTR = dx <= offset;
-    final isRTL = dx >= _maxWidth - offset;
+    // the right edge belongs to the right edge back gesture when
+    // it is on: it lowers and closes the panel the same way
+    final isRTL =
+        !CupertinoEndEdgeBackGesture.enabled && dx >= _maxWidth - offset;
     if (isLTR || isRTL) {
       _isRTL = isRTL;
       return true;
