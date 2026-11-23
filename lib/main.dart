@@ -95,6 +95,23 @@ Future<void> _initAppPath() async {
 }
 
 void main() async {
+  // third-party code ported into this fork, shown in the license page
+  LicenseRegistry.addLicense(() async* {
+    for (final (packages, file) in const [
+      (['Bilibili-thread-ripper'], 'bilibili-thread-ripper'),
+      (
+        ['Make-Bilibili-Great-Than-Ever-Before'],
+        'make-bilibili-great-than-ever-before',
+      ),
+      (['bilibili-search-purify'], 'bilibili-search-purify'),
+    ]) {
+      yield LicenseEntryWithLineBreaks(
+        packages,
+        await rootBundle.loadString('assets/licenses/$file.txt'),
+      );
+    }
+  });
+
   ScaledWidgetsFlutterBinding.ensureInitialized();
   MediaKit.ensureInitialized();
   await _initAppPath();
@@ -107,7 +124,8 @@ void main() async {
   }
   ScaledWidgetsFlutterBinding.instance.scaleFactor = Pref.uiScale;
   EndEdgeBackGesture.init();
-  // refresh online UID rule lists in the background (at most once a day)
+  // online UID rule lists: load them, then refresh due ones in background
+  await BlackMidRules.init();
   unawaited(BlackMidRules.autoUpdate());
   await Future.wait([
     _initDownPath(),
@@ -205,13 +223,19 @@ void main() async {
   if (PlatformUtils.isDesktop) {
     final window = WindowManager.instance.getCurrent();
     if (window != null) {
+      final showTitleBar = Pref.showWindowTitleBar;
+      // macOS 隐藏标题栏时改用 contentUnderTitleBar，保持窗口可拖动
+      final useContentUnderTitleBar = Platform.isMacOS && !showTitleBar;
       window
-        ..titleBarStyle = Pref.showWindowTitleBar ? .normal : .hidden
+        ..titleBarStyle = useContentUnderTitleBar || showTitleBar
+            ? .normal
+            : .hidden
         ..isWindowControlButtonsVisible = true
         ..bounds = calcWindowBounds()
         ..minimumSize = DeviceUtils.desktopMinSize
         ..isVisibleInTaskbar = true
         ..title = Constants.appName;
+      if (useContentUnderTitleBar) window.setContentUnderTitleBar(true);
       if (Pref.isWindowMaximized) window.maximize();
       void show([_]) => window
         ..focus()

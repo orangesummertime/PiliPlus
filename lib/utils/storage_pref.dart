@@ -13,6 +13,7 @@ import 'package:PiliPlus/models/common/member/tab_type.dart';
 import 'package:PiliPlus/models/common/mine_tab_type.dart';
 import 'package:PiliPlus/models/common/msg/msg_unread_type.dart';
 import 'package:PiliPlus/models/common/nav_bar_config.dart';
+import 'package:PiliPlus/models/common/rcmd_source.dart';
 import 'package:PiliPlus/models/common/reply/reply_sort_type.dart';
 import 'package:PiliPlus/models/common/sponsor_block/segment_type.dart';
 import 'package:PiliPlus/models/common/sponsor_block/skip_type.dart';
@@ -21,6 +22,7 @@ import 'package:PiliPlus/models/common/super_resolution_type.dart';
 import 'package:PiliPlus/models/common/theme/theme_type.dart';
 import 'package:PiliPlus/models/common/video/base_quality.dart';
 import 'package:PiliPlus/models/common/video/cdn_type.dart';
+import 'package:PiliPlus/models/common/video/overseas_accel_engine.dart';
 import 'package:PiliPlus/models/common/video/subtitle_pref_type.dart';
 import 'package:PiliPlus/models/common/video/video_decode_type.dart';
 import 'package:PiliPlus/models/user/danmaku_rule.dart';
@@ -66,18 +68,41 @@ abstract final class Pref {
   static Set<int> get blackMids =>
       _localCache.get(LocalCacheKey.blackMids, defaultValue: <int>{});
 
-  static set blackMids(Set<int> blackMidsSet) =>
-      _localCache.put(LocalCacheKey.blackMids, blackMidsSet);
+  static set blackMids(Set<int> blackMidsSet) {
+    _localCache.put(LocalCacheKey.blackMids, blackMidsSet);
+    GlobalData().midListsChanged();
+  }
 
   static RuleFilter get danmakuFilterRule => _localCache.get(
     LocalCacheKey.danmakuFilterRules,
     defaultValue: RuleFilter.empty(),
   );
 
-  static void setBlackMid(int mid) => _localCache.put(
-    LocalCacheKey.blackMids,
-    GlobalData().blackMids..add(mid),
-  );
+  /// Blocking someone by hand also takes them off the whitelist, which
+  /// would otherwise win.
+  static void setBlackMid(int mid) {
+    removeWhiteMid(mid);
+    _localCache.put(
+      LocalCacheKey.blackMids,
+      GlobalData().blackMids..add(mid),
+    );
+    GlobalData().midListsChanged();
+  }
+
+  static Set<int> get whiteMids =>
+      _localCache.get(LocalCacheKey.whiteMids, defaultValue: <int>{});
+
+  static void setWhiteMid(int mid) {
+    _localCache.put(LocalCacheKey.whiteMids, GlobalData().whiteMids..add(mid));
+    GlobalData().midListsChanged();
+  }
+
+  static void removeWhiteMid(int mid) {
+    if (GlobalData().whiteMids.remove(mid)) {
+      _localCache.put(LocalCacheKey.whiteMids, GlobalData().whiteMids);
+      GlobalData().midListsChanged();
+    }
+  }
 
   static void removeBlackMid(int mid) {
     BlackMidReasons.setLocal(mid, null);
@@ -85,6 +110,7 @@ abstract final class Pref {
       LocalCacheKey.blackMids,
       GlobalData().blackMids..remove(mid),
     );
+    GlobalData().midListsChanged();
   }
 
   static MemberTabType get memberTab =>
@@ -292,6 +318,18 @@ abstract final class Pref {
   static String get banWordForReply =>
       _setting.get(SettingBoxKey.banWordForReply, defaultValue: '');
 
+  static bool get searchPurifyRelevance =>
+      _setting.get(SettingBoxKey.searchPurifyRelevance, defaultValue: true);
+
+  static bool get searchPurifyBanWords =>
+      _setting.get(SettingBoxKey.searchPurifyBanWords, defaultValue: true);
+
+  static String get banWordForSearch =>
+      _setting.get(SettingBoxKey.banWordForSearch, defaultValue: '');
+
+  static String get banWordForSearchUp =>
+      _setting.get(SettingBoxKey.banWordForSearchUp, defaultValue: '');
+
   static String get banWordForReplyUser =>
       _setting.get(SettingBoxKey.banWordForReplyUser, defaultValue: '');
 
@@ -300,6 +338,18 @@ abstract final class Pref {
 
   static bool get appRcmd =>
       _setting.get(SettingBoxKey.appRcmd, defaultValue: true);
+
+  /// 首页推荐来源。新键优先，旧版本只存了 [appRcmd] 布尔值，按原语义映射。
+  static RcmdSource get rcmdSource {
+    final index = _setting.get(
+      SettingBoxKey.rcmdSource,
+      defaultValue: -1,
+    );
+    if (index >= 0 && index < RcmdSource.values.length) {
+      return RcmdSource.values[index];
+    }
+    return appRcmd ? RcmdSource.app : RcmdSource.web;
+  }
 
   static String get systemProxyHost =>
       _setting.get(SettingBoxKey.systemProxyHost, defaultValue: '');
@@ -660,6 +710,80 @@ abstract final class Pref {
 
   static bool get disableAudioCDN =>
       _setting.get(SettingBoxKey.disableAudioCDN, defaultValue: false);
+
+  // ---- overseas acceleration ----
+
+  /// Multi-thread download through a loopback proxy (default on).
+  static bool get overseasAccel =>
+      _setting.get(SettingBoxKey.overseasAccel, defaultValue: true);
+
+  /// Which engine: [OverseasAccelEngine.ripper] (lemonteaau/PiliPlus) or
+  /// [OverseasAccelEngine.btr] (nishuodedui1145-del/PiliPlus-BTR).
+  static OverseasAccelEngine get overseasAccelEngine =>
+      OverseasAccelEngine.values.firstWhere(
+        (e) => e.name == _setting.get(SettingBoxKey.overseasAccelEngine),
+        orElse: () => OverseasAccelEngine.ripper,
+      );
+
+  static bool get threadRipperEnabled =>
+      overseasAccel && overseasAccelEngine == OverseasAccelEngine.ripper;
+
+  static bool get btrEnabled =>
+      overseasAccel && overseasAccelEngine == OverseasAccelEngine.btr;
+
+  // thread-ripper (lemonteaau/PiliPlus), defaults as there
+
+  /// 剧集加速: episodes too, unless switched off (DRM / preview never).
+  static bool get threadRipperEpisodeEnabled => _setting.get(
+    SettingBoxKey.threadRipperEpisodeEnabled,
+    defaultValue: true,
+  );
+
+  /// Overseas CDN pool. Off by default: upstream recommends mainland nodes
+  /// for viewers abroad too, as overseas edges don't cache cold videos.
+  static bool get threadRipperOverseas =>
+      _setting.get(SettingBoxKey.threadRipperOverseas, defaultValue: false);
+
+  static bool get threadRipperAutoConcurrency => _setting.get(
+    SettingBoxKey.threadRipperAutoConcurrency,
+    defaultValue: true,
+  );
+
+  static List<String> get threadRipperCustomHosts => List<String>.from(
+    _setting.get(
+      SettingBoxKey.threadRipperCustomHosts,
+      defaultValue: <String>[],
+    ),
+  );
+
+  static const threadRipperConcurrencyValues = [4, 8, 16, 32, 64, 128];
+
+  static int get threadRipperConcurrency {
+    final value = _setting.get(
+      SettingBoxKey.threadRipperConcurrency,
+      defaultValue: 8,
+    );
+    return threadRipperConcurrencyValues.contains(value) ? value as int : 8;
+  }
+
+  // BTR (nishuodedui1145-del/PiliPlus-BTR), defaults as there
+
+  static int get btrConcurrency =>
+      _setting.get(SettingBoxKey.btrConcurrency, defaultValue: 8);
+
+  /// Node group: 'auto' (by measurement) / 'mainland' / 'overseas'.
+  static String get btrGroup =>
+      _setting.get(SettingBoxKey.btrGroup, defaultValue: 'auto');
+
+  /// CDN race on entering a video (default on).
+  static bool get btrCdnRace =>
+      _setting.get(SettingBoxKey.btrCdnRace, defaultValue: true);
+  static set btrCdnRace(bool value) =>
+      _setting.put(SettingBoxKey.btrCdnRace, value);
+
+  /// Never pick P2P / PCDN hosts (default on).
+  static bool get blockP2pCdn =>
+      _setting.get(SettingBoxKey.blockP2pCdn, defaultValue: true);
 
   static int get minDurationForRcmd =>
       _setting.get(SettingBoxKey.minDurationForRcmd, defaultValue: 0);
@@ -1121,4 +1245,16 @@ abstract final class Pref {
 
   static bool get filterIntro =>
       _setting.get(SettingBoxKey.filterIntro, defaultValue: false);
+
+  static int get foldDepth =>
+      _setting.get(SettingBoxKey.foldDepth, defaultValue: 0);
+
+  static bool get showRefreshFAB =>
+      _setting.get(SettingBoxKey.showRefreshFAB, defaultValue: true);
+
+  static bool get cachePlayInfo =>
+      _setting.get(SettingBoxKey.cachePlayInfo, defaultValue: true);
+
+  static bool get autoWearMedal =>
+      _setting.get(SettingBoxKey.autoWearMedal, defaultValue: false);
 }

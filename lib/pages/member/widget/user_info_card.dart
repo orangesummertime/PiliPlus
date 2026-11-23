@@ -19,6 +19,7 @@ import 'package:PiliPlus/models_new/space/space/images.dart';
 import 'package:PiliPlus/models_new/space/space/live.dart';
 import 'package:PiliPlus/models_new/space/space/pr_info.dart';
 import 'package:PiliPlus/models_new/space/space/top.dart';
+import 'package:PiliPlus/pages/common/reply/black_mid_badge.dart';
 import 'package:PiliPlus/pages/fan/view.dart';
 import 'package:PiliPlus/pages/follow/view.dart';
 import 'package:PiliPlus/pages/follow_type/followed/view.dart';
@@ -31,7 +32,6 @@ import 'package:PiliPlus/utils/app_scheme.dart';
 import 'package:PiliPlus/utils/bili_colors.dart';
 import 'package:PiliPlus/utils/bili_utils.dart';
 import 'package:PiliPlus/utils/color_utils.dart';
-import 'package:PiliPlus/utils/extension/context_ext.dart';
 import 'package:PiliPlus/utils/extension/num_ext.dart';
 import 'package:PiliPlus/utils/extension/string_ext.dart';
 import 'package:PiliPlus/utils/extension/theme_ext.dart';
@@ -84,7 +84,7 @@ class UserInfoCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final isLight = colorScheme.isLight;
-    final width = context.width;
+    final width = MediaQuery.widthOf(context);
     final isPortrait = width < 600;
     return ViewSafeArea(
       top: !isPortrait,
@@ -261,6 +261,10 @@ class UserInfoCard extends StatelessWidget {
           //     },
           //   ),
           ?liveMedal,
+          // on the local blacklist / an online rule list / the whitelist
+          if (!isOwner)
+            if (int.tryParse(card.mid ?? '') case final mid?)
+              MidListStatusPill(mid: mid),
         ],
       ),
     );

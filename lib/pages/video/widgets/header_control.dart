@@ -1,9 +1,8 @@
 import 'dart:async' show Timer;
-import 'dart:convert' show jsonDecode, utf8;
-import 'dart:io' show Platform, File;
+import 'dart:convert' show utf8;
+import 'dart:io' show Platform;
 import 'dart:typed_data' show Uint8List;
 
-import 'package:PiliPlus/common/constants.dart';
 import 'package:PiliPlus/common/widgets/button/icon_button.dart';
 import 'package:PiliPlus/common/widgets/custom_icon.dart';
 import 'package:PiliPlus/common/widgets/dialog/report.dart';
@@ -12,7 +11,6 @@ import 'package:PiliPlus/common/widgets/marquee.dart';
 import 'package:PiliPlus/common/widgets/player_bar.dart';
 import 'package:PiliPlus/http/danmaku.dart';
 import 'package:PiliPlus/http/danmaku_block.dart';
-import 'package:PiliPlus/http/init.dart';
 import 'package:PiliPlus/http/live.dart';
 import 'package:PiliPlus/http/loading_state.dart';
 import 'package:PiliPlus/http/video.dart';
@@ -26,6 +24,7 @@ import 'package:PiliPlus/pages/common/common_intro_controller.dart';
 import 'package:PiliPlus/pages/danmaku/danmaku_model.dart';
 import 'package:PiliPlus/pages/setting/models/play_settings.dart'
     show showPlayerVolumeDialog;
+import 'package:PiliPlus/pages/setting/widgets/accel_quick_setting.dart';
 import 'package:PiliPlus/pages/setting/widgets/popup_item.dart';
 import 'package:PiliPlus/pages/setting/widgets/select_dialog.dart';
 import 'package:PiliPlus/pages/video/controller.dart';
@@ -38,14 +37,13 @@ import 'package:PiliPlus/pages/video/widgets/header_mixin.dart';
 import 'package:PiliPlus/plugin/pl_player/controller.dart';
 import 'package:PiliPlus/plugin/pl_player/models/data_source.dart';
 import 'package:PiliPlus/plugin/pl_player/models/play_repeat.dart';
+import 'package:PiliPlus/services/btr_proxy/proxy_server.dart';
 import 'package:PiliPlus/services/shutdown_timer_service.dart'
     show shutdownTimerService, ShutdownPanel;
 import 'package:PiliPlus/utils/accounts.dart';
-import 'package:PiliPlus/utils/accounts/account.dart';
 import 'package:PiliPlus/utils/android/android_helper.dart';
 import 'package:PiliPlus/utils/connectivity_utils.dart';
 import 'package:PiliPlus/utils/extension/num_ext.dart';
-import 'package:PiliPlus/utils/extension/string_ext.dart';
 import 'package:PiliPlus/utils/image_utils.dart';
 import 'package:PiliPlus/utils/ios/pip_helper.dart';
 import 'package:PiliPlus/utils/page_utils.dart';
@@ -60,10 +58,9 @@ import 'package:PiliPlus/utils/video_utils.dart';
 import 'package:battery_plus/battery_plus.dart';
 import 'package:canvas_danmaku/canvas_danmaku.dart';
 import 'package:collection/collection.dart';
-import 'package:dio/dio.dart';
 import 'package:easy_debounce/easy_throttle.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/foundation.dart' show compute, kDebugMode;
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:get/get.dart';
@@ -512,6 +509,41 @@ class HeaderControlState extends State<HeaderControl>
                 if (!isFileSource)
                   ListTile(
                     dense: true,
+                    title: const Text('海外加速', style: titleStyle),
+                    leading: const Icon(Icons.bolt_outlined, size: 20),
+                    subtitle: Text(
+                      Pref.overseasAccel
+                          ? '已开启 · ${Pref.overseasAccelEngine.label}，点这里调整'
+                          : '已关闭（多线程、多节点并发下载，缓解卡顿）',
+                      style: subTitleStyle,
+                    ),
+                    onTap: () {
+                      // a bottom sheet, like 选择画质: showDialog here has no
+                      // MaterialLocalizations (PiliPlus-BTR, real device logs)
+                      Get.back();
+                      showBottomSheet(
+                        (context, setState) => AccelQuickSettingSheet(
+                          onDone: (action) {
+                            Get.back();
+                            final state = Pref.overseasAccel
+                                ? '已开启 · ${Pref.overseasAccelEngine.label}'
+                                : '已关闭';
+                            if (action == AccelQuickAction.savedAndReload) {
+                              // drop BTR's per-video pools so new settings apply
+                              BtrProxyServer.instance.resetForNewVideo();
+                              SmartDialog.showToast('海外加速$state，正在重载视频');
+                              videoDetailCtr.queryVideoUrl(fromReset: true);
+                            } else {
+                              SmartDialog.showToast('海外加速$state，重新进入视频生效');
+                            }
+                          },
+                        ),
+                      );
+                    },
+                  ),
+                if (!isFileSource)
+                  ListTile(
+                    dense: true,
                     title: const Text('CDN 设置', style: titleStyle),
                     leading: const Icon(MdiIcons.cloudPlusOutline, size: 20),
                     subtitle: Text(
@@ -519,9 +551,13 @@ class HeaderControlState extends State<HeaderControl>
                       style: subTitleStyle,
                     ),
                     onTap: () async {
+                      // the nearest Navigator: the root one of SmartDialog has
+                      // no MaterialLocalizations (PiliPlus-BTR)
+                      final dialogContext = Navigator.of(context).context;
                       Get.back();
+                      if (!dialogContext.mounted) return;
                       final result = await showDialog<CDNService>(
-                        context: context,
+                        context: dialogContext,
                         builder: (context) => CdnSelectDialog(
                           sample: videoInfo.dash?.video?.firstOrNull,
                         ),
@@ -709,48 +745,20 @@ class HeaderControlState extends State<HeaderControl>
                     try {
                       final result = await FilePicker.pickFile(
                         type: .custom,
-                        allowedExtensions: const [
-                          'json',
-                          'vtt',
-                          'srt',
-                          'ass',
-                          'bcc',
-                        ],
+                        allowedExtensions: SubtitleUtils.exts,
                       );
                       if (result != null) {
                         final file = result.xFile;
                         final path = file.path;
                         final name = file.name;
                         final length = videoDetailCtr.subtitles.length;
-                        if (name.endsWith('.json') || name.endsWith('.bcc')) {
-                          final file = File(path);
-                          final stream = file.openRead().transform(
-                            utf8.decoder,
-                          );
-                          final buffer = StringBuffer();
-                          await for (final chunk in stream) {
-                            if (!mounted) return;
-                            buffer.write(chunk);
-                          }
-                          if (!mounted) return;
-                          String sub = buffer.toString();
-                          sub = await compute<List, String>(
-                            SubtitleUtils.json2Vtt,
-                            jsonDecode(sub)['body'],
-                          );
-                          if (!mounted) return;
-                          videoDetailCtr.vttSubtitles[length] = (
-                            isData: true,
-                            id: sub,
-                          );
-                        } else {
-                          videoDetailCtr.vttSubtitles[length] = (
-                            isData: false,
-                            id: path,
-                          );
-                        }
+                        await videoDetailCtr.loadFileSubtitle(
+                          path: path,
+                          fileName: name,
+                        );
                         videoDetailCtr.subtitles.add(
                           Subtitle(
+                            id: null,
                             lan: '',
                             lanDoc: name.split('.').firstOrNull ?? name,
                           ),
@@ -1225,7 +1233,7 @@ class HeaderControlState extends State<HeaderControl>
                           : null;
                       if (subtitle == null) {
                         final res = await VideoHttp.getSubtitles(
-                          item.subtitleUrl!,
+                          url,
                           format: format,
                         );
                         if (res == null) return;
@@ -1239,21 +1247,9 @@ class HeaderControlState extends State<HeaderControl>
                       }
                       bytes = utf8.encode(subtitle);
                     case .json:
-                      final res = await Request.dio.get<Uint8List>(
-                        url.http2https,
-                        options: Options(
-                          responseType: .bytes,
-                          headers: Constants.baseHeaders,
-                          extra: {'account': const NoAccount()},
-                        ),
-                      );
-                      if (res.statusCode != 200) return;
-                      bytes = Uint8List.fromList(
-                        Request.responseBytesDecoder(
-                          res.data!,
-                          res.headers.map,
-                        ),
-                      );
+                      final res = await SubtitleUtils.getSubtitle(url);
+                      if (res == null) return;
+                      bytes = res;
                   }
                   final videoDetail = introController.videoDetail.value;
                   final name =

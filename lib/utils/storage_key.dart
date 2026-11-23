@@ -39,6 +39,18 @@ abstract final class SettingBoxKey {
       horizontalScreen = 'horizontalScreen',
       CDNService = 'CDNService',
       disableAudioCDN = 'disableAudioCDN',
+      // overseas acceleration (multi-thread download via a loopback proxy)
+      overseasAccel = 'overseasAccel',
+      overseasAccelEngine = 'overseasAccelEngine',
+      threadRipperEpisodeEnabled = 'threadRipperEpisodeEnabled',
+      threadRipperOverseas = 'threadRipperOverseas',
+      threadRipperConcurrency = 'threadRipperConcurrency',
+      threadRipperAutoConcurrency = 'threadRipperAutoConcurrency',
+      threadRipperCustomHosts = 'threadRipperCustomHosts',
+      btrConcurrency = 'btrConcurrency',
+      btrGroup = 'btrGroup',
+      btrCdnRace = 'btrCdnRace',
+      blockP2pCdn = 'blockP2pCdn',
       autoPiP = 'autoPiP',
       enableAutoLongPressSpeed = 'enableAutoLongPressSpeed',
       useRelativeSlide = 'useRelativeSlide',
@@ -48,6 +60,7 @@ abstract final class SettingBoxKey {
       enableBackgroundPlay = 'enableBackgroundPlay',
       continuePlayInBackground = 'continuePlayInBackground',
       appRcmd = 'appRcmd',
+      rcmdSource = 'rcmdSource',
       enableSaveLastData = 'enableSaveLastData',
       minDurationForRcmd = 'minDurationForRcmd',
       minPlayForRcmd = 'minPlayForRcmd',
@@ -94,6 +107,10 @@ abstract final class SettingBoxKey {
       horizontalPreview = 'horizontalPreview',
       banWordForReply = 'banWordForReply',
       banWordForReplyUser = 'banWordForReplyUser',
+      searchPurifyRelevance = 'searchPurifyRelevance',
+      searchPurifyBanWords = 'searchPurifyBanWords',
+      banWordForSearch = 'banWordForSearch',
+      banWordForSearchUp = 'banWordForSearchUp',
       banWordForZone = 'banWordForZone',
       savedRcmdTip = 'savedRcmdTip',
       openInBrowser = 'openInBrowser',
@@ -153,6 +170,7 @@ abstract final class SettingBoxKey {
       enableTapDm = 'enableTapDm',
       setSystemBrightness = 'setSystemBrightness',
       downloadPath = 'downloadPath',
+      cachePlayInfo = 'cachePlayInfo',
       imageSavePath = 'imageSavePath',
       followOrderType = 'followOrderType',
       enableImgMenu = 'enableImgMenu',
@@ -168,7 +186,9 @@ abstract final class SettingBoxKey {
       buvid = 'buvid',
       blockAtOnlyReply = 'blockAtOnlyReply',
       blockReplyAtCount = 'blockReplyAtCount',
-      filterIntro = 'filterIntro';
+      filterIntro = 'filterIntro',
+      showRefreshFAB = 'showRefreshFAB',
+      autoWearMedal = 'autoWearMedal';
 
   static const String superChatType = 'superChatType',
       enableFullScreenSC = 'enableFullScreenSC',
@@ -258,12 +278,14 @@ abstract final class SettingBoxKey {
       reduceLuxColor = 'reduceLuxColor',
       liveCdnUrl = 'liveCdnUrl',
       saveReply = 'saveReply',
-      appFont = 'appFont';
+      appFont = 'appFont',
+      foldDepth = 'foldDepth';
 }
 
 abstract final class LocalCacheKey {
   static const String historyPause = 'historyPause',
       blackMids = 'blackMids',
+      whiteMids = 'whiteMids',
       danmakuFilterRules = 'danmakuFilterRules',
       mixinKey = 'mixinKey',
       timeStamp = 'timeStamp';
