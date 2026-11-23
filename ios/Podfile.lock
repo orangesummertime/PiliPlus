@@ -33,7 +33,7 @@ PODS:
   - GT3Captcha-iOS (0.15.9)
   - image_cropper (0.0.5):
     - Flutter
-    - TOCropViewController (~> 3.1.2)
+    - TOCropViewController (~> 3.2.0)
   - image_picker_ios (0.0.1):
     - Flutter
   - live_photo_maker (0.0.3):
@@ -60,7 +60,7 @@ PODS:
   - shared_preferences_foundation (0.0.1):
     - Flutter
     - FlutterMacOS
-  - TOCropViewController (3.1.2)
+  - TOCropViewController (3.2.0)
   - url_launcher_ios (0.0.1):
     - Flutter
   - wakelock_plus (0.0.1):
@@ -185,7 +185,7 @@ SPEC CHECKSUMS:
   screen_brightness_ios: fa64120f0275d4b30407e349ec3e198679f4b92f
   share_plus: 796a4b55a883a34f4f1ff7bbd19436879a5055db
   shared_preferences_foundation: 5086985c1d43c5ba4d5e69a4e8083a389e2909e6
-  TOCropViewController: a916930c465b5d9445a74d95e0c0da931771b4df
+  TOCropViewController: 38189148d7014abafbb2914112fd767262d22659
   url_launcher_ios: bb13df5870e8c4234ca12609d04010a21be43dfa
   wakelock_plus: 4d70a9769dc8dad95ca6131e70c46b2d5a5de261
 
