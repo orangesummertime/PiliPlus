@@ -106,7 +106,7 @@ class _FavReplyPageState extends State<FavReplyPage>
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
           if (_replies.isNotEmpty)
-            ViewSliverSafeArea(
+            ViewSliverSafeArea.all(
               sliver: SliverMasonryGrid(
                 crossAxisSpacing: 4,
                 gridDelegate: dynGridDelegate,
@@ -117,7 +117,7 @@ class _FavReplyPageState extends State<FavReplyPage>
                     return ReplyItemGrpc(
                       key: ValueKey(reply.id),
                       replyLevel: 0,
-                      needDivider: false,
+                      needsDivider: false,
                       replyItem: reply,
                       replyReply: _replyReply,
                       onCheckReply: _onCheckReply,
