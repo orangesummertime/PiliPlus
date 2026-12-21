@@ -65,6 +65,7 @@ import 'package:PiliPlus/services/shutdown_timer_service.dart'
     show shutdownTimerService;
 import 'package:PiliPlus/utils/accounts.dart';
 import 'package:PiliPlus/utils/android/bindings.g.dart';
+import 'package:PiliPlus/utils/extension/context_ext.dart';
 import 'package:PiliPlus/utils/extension/scroll_controller_ext.dart';
 import 'package:PiliPlus/utils/extension/theme_ext.dart';
 import 'package:PiliPlus/utils/image_utils.dart';
@@ -226,6 +227,8 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
 
   // 播放器状态监听
   Future<void> playerListener(PlayerStatus status) async {
+    _overlayContext?.refresh();
+
     final state = videoDetailController.scrollKey.currentState;
     if (state != null && state.mounted) {
       final position = (state.outerController as ExtendedNestedScrollController)
@@ -331,6 +334,8 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
 
   @override
   void dispose() {
+    _clearOverlay();
+
     plPlayerController
       ?..removeStatusLister(playerListener)
       ..removePositionListener(positionListener);
@@ -494,6 +499,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
   }
 
   double _pinnedHeaderSliverHeightBuilder(double viewportDimension) {
+    if (!isShowing) return videoDetailController.lastPinnedHeight;
     if (videoDetailController.tmpVideoHeight case final height?) {
       videoDetailController.tmpVideoHeight = null;
       return videoDetailController.lastPinnedHeight = height;
@@ -556,7 +562,13 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     );
   }
 
-  Widget _buildOverlayToolBar() {
+  BuildContext? _overlayContext;
+  void _clearOverlay() {
+    _overlayContext = null;
+  }
+
+  Widget _buildOverlayToolBar(BuildContext context) {
+    _overlayContext = context;
     final IconData icon;
     final String playStat;
     if (videoDetailController.playedTime == null) {
@@ -1245,6 +1257,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
   Widget build(BuildContext context) {
     Widget child = VideoLayoutBuilder(
       padding: padding,
+      theme: theme.hashCode,
       isVertical: videoDetailController.isVertical.value,
       horizontalScreen: videoDetailController.horizontalScreen,
       builder: _layoutBuilder,
@@ -1483,6 +1496,14 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
 
   Widget videoPlayer() {
     final isFullScreen = this.isFullScreen;
+
+    Widget? overlay;
+    if (isPortrait) {
+      overlay = Builder(builder: _buildOverlayToolBar);
+    } else {
+      _clearOverlay();
+    }
+
     return Stack(
       fit: .passthrough,
       clipBehavior: .none,
@@ -1549,7 +1570,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
 
         Obx(_buildSteinEdge),
 
-        _buildOverlayToolBar(),
+        ?overlay,
       ],
     );
   }
