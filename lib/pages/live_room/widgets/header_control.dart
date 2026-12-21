@@ -77,6 +77,14 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
   @override
   late final AnimationController toolbarAnimCtr = widget.toolbarAnimCtr;
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!horizontalScreen) {
+      _isPortrait = MediaQuery.isPortraitOf(context);
+    }
+  }
+
   Widget _titleBuilder() {
     return MarqueeText(
       liveController.title.value,
@@ -307,7 +315,8 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
             if (isFullScreen || PlatformUtils.isDesktop) _dmBtn(),
             if ((Platform.isAndroid && PiliAndroidHelper.isPipAvailable) ||
                 (Platform.isIOS && IOSPipHelper.isAvailable) ||
-                (PlatformUtils.isDesktop && !isFullScreen))
+                (PlatformUtils.isDesktop &&
+                    (plPlayerController.isDesktopPip || !isFullScreen)))
               _pipBtn(),
             Obx(_playAudioBuilder),
             if (PlatformUtils.isMobile) Obx(_backgroundPlayBuilder),
