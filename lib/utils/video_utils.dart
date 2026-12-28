@@ -118,7 +118,7 @@ abstract final class VideoUtils {
           if (replaceHost == null) {
             return url;
           }
-          return uri.replace(host: replaceHost).toString();
+          return uri.replace(host: replaceHost, port: 443).toString();
         }
       }
 
